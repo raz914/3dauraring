@@ -186,35 +186,35 @@ export class DiamondMaterialManager {
   }
 
   applyDiamondTextures(material, textureUrl, effects) {
-    if (!effects) return Promise.resolve();
+    // if (!effects) return Promise.resolve();
 
-    // Only apply normal map from Clear Diamond preset settings
-    const promises = [];
+    // // Only apply normal map from Clear Diamond preset settings
+    // const promises = [];
 
-    // Apply normal map only (as per Clear Diamond preset)
-    if (effects.normalMap) {
-      console.log("applyDiamondTextures normalMap")
-      const promise = new Promise((resolve, reject) => {
-        this.textureLoader.load(
-          './diamondMap/1b.jpg', // Clear Diamond preset normal map
-          (texture) => {
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            // Set proper encoding for normal map (linear encoding for normal maps)
-            texture.encoding = THREE.LinearEncoding;
-            material.normalMap = texture;
-            material.normalScale = new THREE.Vector2(2, 2); // Clear Diamond preset normal scale
-            material.needsUpdate = true;
-            resolve();
-          },
-          undefined,
-          reject
-        );
-      });
-      promises.push(promise);
-    }
+    // // Apply normal map only (as per Clear Diamond preset)
+    // if (effects.normalMap) {
+    //   console.log("applyDiamondTextures normalMap")
+    //   const promise = new Promise((resolve, reject) => {
+    //     this.textureLoader.load(
+    //       './diamondMap/1b.jpg', // Clear Diamond preset normal map
+    //       (texture) => {
+    //         texture.wrapS = THREE.RepeatWrapping;
+    //         texture.wrapT = THREE.RepeatWrapping;
+    //         // Set proper encoding for normal map (linear encoding for normal maps)
+    //         texture.encoding = THREE.LinearEncoding;
+    //         material.normalMap = texture;
+    //         material.normalScale = new THREE.Vector2(2, 2); // Clear Diamond preset normal scale
+    //         material.needsUpdate = true;
+    //         resolve();
+    //       },
+    //       undefined,
+    //       reject
+    //     );
+    //   });
+    //   promises.push(promise);
+    // }
 
-    return Promise.all(promises);
+    // return Promise.all(promises);
   }
 
   dispose() {

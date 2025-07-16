@@ -2,21 +2,25 @@ import { fetchPricingFromGoogleSheets } from '../services/googleSheets.js';
 
 // Dynamic pricing configuration (loaded from Google Sheets)
 let pricingConfig = {
-  P1: { ring1: 459, ring2: 362 },
-  P2: { ring1: 415, ring2: 332 },
-  P3: { ring1: 438, ring2: 347 },
-  P4: { ring1: 461, ring2: 362 },
-  P5: { ring1: 409, ring2: 328 },
-  P6: { ring1: 460, ring2: 358 },
-  P7: { ring1: 460, ring2: 358 },
-  P8: { ring1: 452, ring2: 366 },
-  P9: { ring1: 529, ring2: 418 },
-  P10: { ring1: 409, ring2: 327 },
-  P11: { ring1: 491, ring2: 380 },
-  P12: { ring1: 444, ring2: 353 },
-  P13: { ring1: 460, ring2: 367 },
-  P14: { ring1: 488, ring2: 387 },
-  P15: { ring1: 452, ring2: 350 }
+  wedding: {
+    P1: { ring1: 459, ring2: 362 },
+    P2: { ring1: 415, ring2: 332 },
+    P3: { ring1: 438, ring2: 347 },
+    P4: { ring1: 461, ring2: 362 },
+    P5: { ring1: 409, ring2: 328 },
+    P6: { ring1: 460, ring2: 358 },
+    P7: { ring1: 460, ring2: 358 },
+    P8: { ring1: 452, ring2: 366 },
+    P9: { ring1: 529, ring2: 418 },
+    P10: { ring1: 409, ring2: 327 },
+    P11: { ring1: 491, ring2: 380 },
+    P12: { ring1: 444, ring2: 353 },
+    P13: { ring1: 460, ring2: 367 },
+    P14: { ring1: 488, ring2: 387 },
+    P15: { ring1: 452, ring2: 350 }
+  },
+  engagement: {},
+  memoir: {}
 };
 
 // Flag to track if pricing data has been loaded
@@ -218,16 +222,34 @@ export const getAllSizePricing = () => {
 };
 
 // Helper function to get pricing for a specific profile
-export const getPricingForProfile = async (profileId) => {
+export const getPricingForProfile = async (profileId, ringType = 'wedding') => {
   // Ensure pricing data is loaded
   await initializePricingData();
   
-  return pricingConfig[profileId] || { ring1: 0, ring2: 0 };
+  if (ringType === 'wedding') {
+    return pricingConfig.wedding[profileId] || { ring1: 0, ring2: 0 };
+  } else if (ringType === 'engagement') {
+    return pricingConfig.engagement[profileId] || { price: 0 };
+  } else if (ringType === 'memoir') {
+    return pricingConfig.memoir[profileId] || { price: 0 };
+  }
+  
+  // Fallback for backward compatibility
+  return pricingConfig.wedding[profileId] || { ring1: 0, ring2: 0 };
 };
 
 // Synchronous version for backward compatibility (uses cached data)
-export const getPricingForProfileSync = (profileId) => {
-  return pricingConfig[profileId] || { ring1: 0, ring2: 0 };
+export const getPricingForProfileSync = (profileId, ringType = 'wedding') => {
+  if (ringType === 'wedding') {
+    return pricingConfig.wedding[profileId] || { ring1: 0, ring2: 0 };
+  } else if (ringType === 'engagement') {
+    return pricingConfig.engagement[profileId] || { price: 0 };
+  } else if (ringType === 'memoir') {
+    return pricingConfig.memoir[profileId] || { price: 0 };
+  }
+  
+  // Fallback for backward compatibility
+  return pricingConfig.wedding[profileId] || { ring1: 0, ring2: 0 };
 };
 
 // Engraving pricing configuration
@@ -714,4 +736,255 @@ export const getStoneCostBreakdown = () => {
 // Helper function to format price with euro symbol
 export const formatPrice = (price) => {
   return `${price} €`;
+};
+
+// Function to detect ring type from ring object or localStorage
+export const detectRingType = (ring) => {
+  if (!ring) return 'wedding';
+  
+  // Check ring type property
+  if (ring.type) {
+    return ring.type.toLowerCase();
+  }
+  
+  // Check ring name for type hints
+  if (ring.name) {
+    const name = ring.name.toLowerCase();
+    if (name.includes('engagement') || name.includes('engage')) {
+      return 'engagement';
+    }
+    if (name.includes('memoir')) {
+      return 'memoir';
+    }
+  }
+  
+  // Default to wedding ring
+  return 'wedding';
+};
+
+// Function to get all rings from localStorage
+export const getAllRingsFromStorage = () => {
+  const allRings = {
+    engagement: [],
+    memoir: [],
+    wedding: []
+  };
+  
+  // Get engagement rings
+  const engagementRings = JSON.parse(localStorage.getItem('engagementRings_list') || '[]');
+  allRings.engagement = engagementRings;
+  
+  // Get memoir rings
+  const memoirRings = JSON.parse(localStorage.getItem('memoirRings_list') || '[]');
+  allRings.memoir = memoirRings;
+  
+  // Check for legacy single ring entries for backward compatibility
+  const legacyEngagement = localStorage.getItem('engagementRing_info');
+  if (legacyEngagement && allRings.engagement.length === 0) {
+    try {
+      const parsed = JSON.parse(legacyEngagement);
+      allRings.engagement.push(parsed);
+    } catch (e) {
+      console.warn('Error parsing legacy engagement ring info:', e);
+    }
+  }
+  
+  const legacyMemoir = localStorage.getItem('memoirRing_info');
+  if (legacyMemoir && allRings.memoir.length === 0) {
+    try {
+      const parsed = JSON.parse(legacyMemoir);
+      allRings.memoir.push(parsed);
+    } catch (e) {
+      console.warn('Error parsing legacy memoir ring info:', e);
+    }
+  }
+  
+  // For wedding rings, check if we have active profile which indicates wedding rings
+  const currentProfile = getCurrentProfile();
+  if (currentProfile) {
+    // Assume at least 2 wedding rings if we have a profile
+    allRings.wedding = [
+      { id: 1, type: 'wedding', name: 'Wedding Ring 1' },
+      { id: 2, type: 'wedding', name: 'Wedding Ring 2' }
+    ];
+  }
+  
+  return allRings;
+};
+
+// Function to get ring type from current models in the scene
+export const getCurrentRingTypes = () => {
+  const allRings = getAllRingsFromStorage();
+  const ringTypes = [];
+  
+  // Add types based on actual rings in storage
+  if (allRings.engagement.length > 0) {
+    ringTypes.push(...Array(allRings.engagement.length).fill('engagement'));
+  }
+  
+  if (allRings.memoir.length > 0) {
+    ringTypes.push(...Array(allRings.memoir.length).fill('memoir'));
+  }
+  
+  if (allRings.wedding.length > 0) {
+    ringTypes.push(...Array(allRings.wedding.length).fill('wedding'));
+  }
+  
+  // Default to wedding rings if nothing found
+  if (ringTypes.length === 0) {
+    ringTypes.push('wedding', 'wedding');
+  }
+  
+  return ringTypes;
+};
+
+// Function to get pricing for engagement ring
+export const getEngagementRingPricing = async (ringId) => {
+  await initializePricingData();
+  
+  // Convert ring ID to engagement profile (E1, E2, etc.)
+  const profileId = `E${ringId}`;
+  const pricing = pricingConfig.engagement[profileId];
+  
+  if (pricing) {
+    return pricing.price || 0;
+  }
+  
+  return 0;
+};
+
+// Function to get pricing for memoir ring
+export const getMemoirRingPricing = async (ringId) => {
+  await initializePricingData();
+  
+  // Convert ring ID to memoir profile (M1, M2, etc.)
+  const profileId = `M${ringId}`;
+  const pricing = pricingConfig.memoir[profileId];
+  
+  if (pricing) {
+    return pricing.price || 0;
+  }
+  
+  return 0;
+};
+
+// Enhanced getCombinedPricing to handle all ring types
+export const getEnhancedCombinedPricing = async () => {
+  await initializePricingData();
+  
+  const allRings = getAllRingsFromStorage();
+  const pricing = { 
+    ring1: 0, ring2: 0, ring3: 0, ring4: 0, 
+    engagementRings: [], 
+    memoirRings: [],
+    totalEngagement: 0,
+    totalMemoir: 0
+  };
+  
+  // Get wedding ring pricing (for backward compatibility)
+  const currentProfile = getCurrentProfile();
+  if (currentProfile && allRings.wedding.length > 0) {
+    const weddingPricing = await getPricingForProfile(currentProfile, 'wedding');
+    const sizeValues = getAllSizePricing();
+    
+    const ring1Adjustment = calculateSizeAdjustments(sizeValues?.ring1, 'ring1');
+    const ring2Adjustment = calculateSizeAdjustments(sizeValues?.ring2, 'ring2');
+    
+    const engravingCosts = getAllEngravingCosts();
+    const preciousMetalCosts = getAllPreciousMetalCosts();
+    const grooveCosts = getAllGrooveCosts();
+    const stepCosts = getAllStepCosts();
+    const stoneCosts = getAllStoneCosts();
+    
+    pricing.ring1 = weddingPricing.ring1 + ring1Adjustment + engravingCosts.ring1 + preciousMetalCosts.ring1 + grooveCosts.ring1 + stepCosts.ring1 + stoneCosts.ring1;
+    pricing.ring2 = weddingPricing.ring2 + ring2Adjustment + engravingCosts.ring2 + preciousMetalCosts.ring2 + grooveCosts.ring2 + stepCosts.ring2 + stoneCosts.ring2;
+    
+    // Handle additional wedding rings if more than 2
+    if (allRings.wedding.length > 2) {
+      pricing.ring3 = weddingPricing.ring1; // Use ring1 pricing as base
+      if (allRings.wedding.length > 3) {
+        pricing.ring4 = weddingPricing.ring2; // Use ring2 pricing as base
+      }
+    }
+  }
+  
+  // Handle engagement rings
+  let totalEngagementPrice = 0;
+  for (let i = 0; i < allRings.engagement.length; i++) {
+    const engagementRing = allRings.engagement[i];
+    const ringPrice = await getEngagementRingPricing(engagementRing.id);
+    pricing.engagementRings.push({
+      id: engagementRing.id,
+      name: engagementRing.name,
+      price: ringPrice
+    });
+    totalEngagementPrice += ringPrice;
+  }
+  pricing.totalEngagement = totalEngagementPrice;
+  
+  // Handle memoir rings
+  let totalMemoirPrice = 0;
+  for (let i = 0; i < allRings.memoir.length; i++) {
+    const memoirRing = allRings.memoir[i];
+    const ringPrice = await getMemoirRingPricing(memoirRing.id);
+    pricing.memoirRings.push({
+      id: memoirRing.id,
+      name: memoirRing.name,
+      price: ringPrice
+    });
+    totalMemoirPrice += ringPrice;
+  }
+  pricing.totalMemoir = totalMemoirPrice;
+  
+  // Backward compatibility
+  pricing.engagement = totalEngagementPrice;
+  pricing.memoir = totalMemoirPrice;
+  
+  return pricing;
+};
+
+// Helper function to get current profile
+const getCurrentProfile = () => {
+  const keys = Object.keys(localStorage);
+  const profileKey = keys.find(key => key.startsWith('activeProfile_'));
+  
+  if (profileKey) {
+    return localStorage.getItem(profileKey);
+  }
+  
+  return 'P1'; // Default
+};
+
+// Helper function to get stored ring ID for a specific type
+const getStoredRingId = (ringType) => {
+  // Try specific storage keys first
+  const directKey = `${ringType}Ring_id`;
+  const directId = localStorage.getItem(directKey);
+  if (directId) {
+    return parseInt(directId) || 1;
+  }
+  
+  // Try to get from ring info object
+  const infoKey = `${ringType}Ring_info`;
+  const ringInfo = localStorage.getItem(infoKey);
+  if (ringInfo) {
+    try {
+      const parsed = JSON.parse(ringInfo);
+      return parseInt(parsed.id) || 1;
+    } catch (e) {
+      console.warn('Error parsing ring info:', e);
+    }
+  }
+  
+  // Fallback to searching all keys
+  const keys = Object.keys(localStorage);
+  const ringKey = keys.find(key => key.toLowerCase().includes(ringType.toLowerCase()) && 
+                            (key.includes('Id') || key.includes('_id')));
+  
+  if (ringKey) {
+    const id = localStorage.getItem(ringKey);
+    return parseInt(id) || 1;
+  }
+  
+  return 1; // Default
 }; 

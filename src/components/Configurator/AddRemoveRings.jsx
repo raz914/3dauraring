@@ -156,6 +156,38 @@ const AddRemoveRings = ({ rings, setRings }) => {
       else if(selectedRing.name.toLowerCase().includes("memoir")){    
         type = "Memoir";
       }
+      
+      // Store ring information in localStorage for pricing (supporting multiple rings)
+      const ringInfo = {
+        id: selectedRing.id,
+        type: type.toLowerCase(),
+        name: selectedRing.name,
+        timestamp: Date.now()
+      };
+      
+      // Get existing rings of this type
+      const existingRingsKey = `${type.toLowerCase()}Rings_list`;
+      const existingRings = JSON.parse(localStorage.getItem(existingRingsKey) || '[]');
+      
+      // Add new ring to the list
+      existingRings.push(ringInfo);
+      
+      // Store updated list
+      localStorage.setItem(existingRingsKey, JSON.stringify(existingRings));
+      
+      // Also store individual ring info for backward compatibility
+      localStorage.setItem(`${type.toLowerCase()}Ring_info_${selectedRing.id}`, JSON.stringify(ringInfo));
+      
+      // Trigger pricing update event
+      window.dispatchEvent(new CustomEvent('ringTypeChanged', {
+        detail: { 
+          ringType: type.toLowerCase(), 
+          ringId: selectedRing.id,
+          action: 'add',
+          totalRings: existingRings.length
+        }
+      }));
+      
       window.parent.postMessage({ action: 'addRing', selectedRing, type }, "*");
       window.ringsLength++;
     }
@@ -180,11 +212,48 @@ const AddRemoveRings = ({ rings, setRings }) => {
   };
 
   const deleteRing = (id) => {
+    // Find the ring being deleted to clean up localStorage
+    const ringToDelete = rings.find(ring => ring.id === id);
+    if (ringToDelete) {
+      const ringType = ringToDelete.type.toLowerCase();
+      
+      // Get existing rings of this type
+      const existingRingsKey = `${ringType}Rings_list`;
+      const existingRings = JSON.parse(localStorage.getItem(existingRingsKey) || '[]');
+      
+      // Remove the specific ring from the list
+      const updatedRings = existingRings.filter(ring => ring.id !== id);
+      
+      // Update localStorage
+      if (updatedRings.length > 0) {
+        localStorage.setItem(existingRingsKey, JSON.stringify(updatedRings));
+      } else {
+        localStorage.removeItem(existingRingsKey);
+      }
+      
+      // Remove individual ring info
+      localStorage.removeItem(`${ringType}Ring_info_${id}`);
+      
+      // Clean up legacy entries for backward compatibility
+      if (updatedRings.length === 0) {
+        localStorage.removeItem(`${ringType}Ring_info`);
+        localStorage.removeItem(`${ringType}Ring_id`);
+      }
+      
+      // Trigger pricing update event
+      window.dispatchEvent(new CustomEvent('ringRemoved', {
+        detail: { 
+          ringType: ringType, 
+          ringId: id,
+          remainingRings: updatedRings.length
+        }
+      }));
+    }
+    
     window.parent.postMessage({ action: 'removeRing', id }, "*");
-
     setRings(rings.filter((ring) => ring.id !== id));
     console.log("delete", id);
-    window.ringsLength--
+    window.ringsLength--;
   };
 
   const handleInputChange = (id, value) => {
