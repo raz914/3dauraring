@@ -18,7 +18,7 @@ function AppContent() {
   useEffect(() => {
     // Clear all localStorage items
     localStorage.clear();
-    
+
     // Alternatively, you can selectively clear only your app's specific items:
     // Object.keys(localStorage).forEach(key => {
     //   // Only clear keys related to your application 
@@ -37,7 +37,7 @@ function AppContent() {
     <div className="max-w-[1450px] mx-auto lg:px-9 pt-5">
       <div className="flex justify-between items-center mb-5">
         <div className="logo">
-          <img src="./public/logo.png" alt="Company Logo" className="h-16" />
+          <span className="text-2xl font-bold text-gray-800 dark:text-white">Logo</span>
         </div>
         <div className="flex items-center space-x-4">
           <LanguageSelector />
@@ -55,7 +55,7 @@ function AppContent() {
           </div>
         </div>
       </div>
-      
+
       <Configurator
         activeStep={activeStep}
         setActiveStep={setActiveStep}
